@@ -30,7 +30,8 @@ Synthesis always takes a palette map as input. Each format is trained in two way
 ## Released models
 
 All eight models are on Hugging Face, in [sudochris/sensenova-2symm2flow](https://huggingface.co/sudochris/sensenova-2symm2flow). LoRA folders hold
-`adapter_model.safetensors` and `adapter_config.json`. Full fine-tune folders are complete model directories.
+`adapter_model.safetensors` and `adapter_config.json`. Full fine-tune folders hold the fine-tuned weights
+(`ema.safetensors`); the VAE, configs and tokenizer are the base model's (see [Weights](#weights)).
 
 | Dataset | Format | LoRA | Full fine-tune |
 | --- | --- | --- | --- |
@@ -89,9 +90,18 @@ hf download sensenova/SenseNova-Vision-7B-MoT --local-dir /path/to/SenseNova-Vis
 
 # Fine-tuned models, into checkpoints/ in the repository
 HF_REPO=sudochris/sensenova-2symm2flow
-hf download $HF_REPO --local-dir checkpoints                                      # everything (~120 GB)
+hf download $HF_REPO --local-dir checkpoints                                      # everything (~118 GB)
 hf download $HF_REPO --include "lora/*" --local-dir checkpoints                   # LoRA adapters only (~1.3 GB)
-hf download $HF_REPO --include "full/celebamask-legend/*" --local-dir checkpoints  # one full fine-tune (~30 GB)
+hf download $HF_REPO --include "full/celebamask-legend/*" --local-dir checkpoints  # one full fine-tune (~29 GB)
+
+# A full fine-tune folder holds only ema.safetensors. In the container, link the base model's VAE, configs and
+# tokenizer next to it to make it a complete model directory.
+for d in checkpoints/full/*/; do
+  for f in ae.safetensors config.json generation_config.json llm_config.json vit_config.json \
+           tokenizer.json tokenizer_config.json merges.txt vocab.json; do
+    ln -sf /models/SenseNova-Vision-7B-MoT/$f "$d"
+  done
+done
 ```
 
 ### Data
